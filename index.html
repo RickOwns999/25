@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101611">
+  <title>Накорми Рината снюсом</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101611;
+      --panel: rgba(255,255,255,.075);
+      --text: #f3f8f2;
+      --muted: #9eada1;
+      --lime: #c6ff4d;
+      --lime-dark: #91cf1d;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      background:
+        radial-gradient(ellipse at 50% 35%, rgba(119,167,71,.18), transparent 48%),
+        radial-gradient(ellipse at 0% 100%, rgba(81,119,51,.13), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
+    }
+    button { font: inherit; }
+    .app {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: calc(12px + var(--safe-top)) 18px calc(14px + var(--safe-bottom));
+      gap: 10px;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 0 0 auto; }
+    .counter {
+      min-width: 0;
+      padding: 11px 14px;
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 16px;
+      background: var(--panel);
+      box-shadow: 0 8px 26px rgba(0,0,0,.12);
+      font-size: clamp(12px, 3.2vw, 14px);
+      color: #dce8dc;
+      letter-spacing: .01em;
+    }
+    .counter strong { color: var(--lime); font-size: 1.18em; font-variant-numeric: tabular-nums; }
+    .sound-btn {
+      flex: 0 0 auto;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 14px;
+      padding: 11px 13px;
+      background: var(--panel);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .sound-btn:active { transform: scale(.96); }
+    .stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+    }
+    .eyebrow { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+    .portrait-wrap {
+      position: relative;
+      width: min(76vw, 350px);
+      height: min(49vh, 430px);
+      min-height: 190px;
+      display: grid;
+      place-items: center;
+      animation: float 3.2s ease-in-out infinite;
+      filter: drop-shadow(0 22px 35px rgba(0,0,0,.42));
+    }
+    .portrait {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 37%;
+      border-radius: 28px;
+      border: 2px solid rgba(198,255,77,.65);
+      background: #222c22;
+      box-shadow: 0 0 0 7px rgba(198,255,77,.055), 0 0 42px rgba(198,255,77,.12);
+      transform-origin: center;
+    }
+    .portrait.hit { animation: hit .42s ease-out; }
+    .image-fallback {
+      display: none;
+      width: 100%; height: 100%;
+      border: 2px dashed rgba(198,255,77,.55);
+      border-radius: 28px;
+      background: var(--panel);
+      align-items: center; justify-content: center; flex-direction: column; gap: 8px;
+      color: var(--muted); text-align: center; padding: 24px;
+    }
+    .image-fallback b { color: var(--lime); font-size: 24px; }
+    .status-card {
+      width: min(92%, 380px);
+      display: flex; align-items: center; justify-content: center; flex-direction: column;
+      gap: 4px;
+      text-align: center;
+      padding: 9px 14px;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 16px;
+      background: rgba(255,255,255,.045);
+    }
+    .level { color: var(--lime); font-size: 10px; font-weight: 900; letter-spacing: .17em; text-transform: uppercase; }
+    .status { font-size: 13px; font-weight: 650; color: #e6eee4; }
+    .record { color: var(--muted); font-size: 11px; }
+    .bottom {
+      flex: 0 0 auto;
+      display: flex; flex-direction: column; align-items: center; gap: 9px;
+      padding-bottom: 2px;
+    }
+    .feed-btn {
+      width: 100%;
+      min-height: 62px;
+      border: 0;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #d6ff70, #a9ed35 55%, #8bd41e);
+      color: #17200d;
+      font-size: clamp(18px, 5vw, 21px);
+      font-weight: 950;
+      letter-spacing: -.025em;
+      box-shadow: 0 8px 0 #5f9516, 0 13px 28px rgba(145,207,29,.22), inset 0 1px 0 rgba(255,255,255,.65);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform .12s ease, filter .12s ease;
+    }
+    .feed-btn:active { transform: translateY(5px) scale(.985); box-shadow: 0 3px 0 #5f9516, 0 7px 18px rgba(145,207,29,.18); filter: brightness(.97); }
+    .hint { color: #839184; font-size: 10px; text-align: center; }
+    .flying-packet {
+      position: fixed; z-index: 20; width: 48px; height: 37px;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 13px 13px;
+      background: linear-gradient(145deg, #b9f24c, #6ea91d);
+      border: 2px solid rgba(244,255,213,.8);
+      color: #20320b; font-size: 9px; font-weight: 1000; letter-spacing: .04em;
+      box-shadow: 0 6px 15px rgba(0,0,0,.35);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    .particle {
+      position: fixed; z-index: 25; pointer-events: none;
+      font-size: 22px; will-change: transform, opacity;
+      animation: particle-pop .85s cubic-bezier(.15,.7,.25,1) forwards;
+    }
+    .toast {
+      position: fixed; z-index: 30; left: 50%; top: calc(20px + var(--safe-top));
+      transform: translate(-50%, -12px); opacity: 0;
+      padding: 10px 15px; border-radius: 999px;
+      color: #16200e; background: var(--lime); font-size: 12px; font-weight: 850;
+      box-shadow: 0 8px 24px rgba(0,0,0,.25); pointer-events: none;
+      transition: opacity .2s, transform .2s;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @keyframes float { 0%,100% { transform: translateY(0) rotate(-.6deg); } 50% { transform: translateY(-8px) rotate(.6deg); } }
+    @keyframes hit { 0% { transform: scale(1) rotate(0); } 22% { transform: scale(1.055) rotate(-2deg); } 48% { transform: scale(.985) rotate(2deg); } 72% { transform: scale(1.025) rotate(-1deg); } 100% { transform: scale(1) rotate(0); } }
+    @keyframes particle-pop { 0% { opacity: 0; transform: translate(0,0) scale(.45) rotate(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx),var(--dy)) scale(1.2) rotate(var(--rot)); } }
+    @media (max-height: 650px) {
+      .app { gap: 6px; padding-top: calc(7px + var(--safe-top)); padding-bottom: calc(8px + var(--safe-bottom)); }
+      .portrait-wrap { height: min(42vh, 300px); min-height: 150px; width: min(67vw, 300px); }
+      .status-card { padding: 6px 12px; }
+      .feed-btn { min-height: 54px; }
+      .eyebrow { font-size: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="counter">Съедено шайб/пакетиков: <strong id="score">0</strong></div>
+      <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true">♫ ЗВУК: ВКЛ</button>
+    </header>
+
+    <section class="stage" aria-label="Игровое поле">
+      <div class="eyebrow">ОПЕРАЦИЯ «ПЕРЕКУС»</div>
+      <div class="portrait-wrap" id="portraitWrap">
+        <img class="portrait" id="portrait" src="./rinat.jpg" alt="Ринат" draggable="false">
+        <div class="image-fallback" id="imageFallback"><b>НУЖЕН РИНАТ</b><span>Положи файл rinat.jpg рядом с index.html</span></div>
+      </div>
+      <div class="status-card">
+        <div class="level" id="level">УРОВЕНЬ 1</div>
+        <div class="status" id="status">Ринат ждёт первый пакетик 😶</div>
+        <div class="record">Рекорд: <b id="record">0</b></div>
+      </div>
+    </section>
+
+    <footer class="bottom">
+      <button class="feed-btn" id="feedBtn" type="button">Закинуть снюс! 🟩</button>
+      <div class="hint">Нажимай и смотри, что будет дальше</div>
+    </footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Инициализация Telegram Web App (в обычном браузере игра тоже работает).
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (tg) {
+        try { tg.ready(); tg.expand(); } catch (error) { console.warn('Telegram Web App API недоступен:', error); }
+      }
+
+      const $ = (id) => document.getElementById(id);
+      const scoreEl = $('score');
+      const recordEl = $('record');
+      const levelEl = $('level');
+      const statusEl = $('status');
+      const portrait = $('portrait');
+      const portraitWrap = $('portraitWrap');
+      const feedBtn = $('feedBtn');
+      const soundBtn = $('soundBtn');
+      const toast = $('toast');
+      const STORAGE_KEY = 'rinat_snus_best_v1';
+
+      let score = 0;
+      let best = 0;
+      let soundEnabled = true;
+      let toastTimer = null;
+      try { best = Math.max(0, Number(localStorage.getItem(STORAGE_KEY)) || 0); }
+      catch (error) { console.warn('Не удалось прочитать localStorage:', error); }
+
+      // Аудиофайлы необязательны: без них игра продолжит работать.
+      const music = new Audio('./music.mp3');
+      music.loop = true;
+      music.volume = 0.24;
+      music.preload = 'auto';
+      let musicWarningShown = false;
+      music.addEventListener('error', () => {
+        if (!musicWarningShown) { console.warn('Файл ./music.mp3 не найден или не удалось загрузить.'); musicWarningShown = true; }
+      });
+      music.load();
+
+      let eatWarningShown = false;
+      function playEat() {
+        if (!soundEnabled) return;
+        const audio = new Audio('./eat.mp3');
+        audio.volume = 0.85;
+        audio.preload = 'auto';
+        audio.addEventListener('error', () => {
+          if (!eatWarningShown) { console.warn('Файл ./eat.mp3 не найден или не удалось загрузить.'); eatWarningShown = true; }
+        }, { once: true });
+        audio.play().catch((error) => {
+          if (error && error.name !== 'NotAllowedError') console.warn('Не удалось проиграть ./eat.mp3:', error);
+        });
+      }
+
+      function startMusic() {
+        if (!soundEnabled || (!music.paused && !music.ended)) return;
+        music.play().catch((error) => {
+          // Браузер может запретить запуск до первого жеста пользователя.
+          if (error && error.name !== 'NotAllowedError') console.warn('Не удалось запустить ./music.mp3:', error);
+        });
+      }
+      function firstUserGesture(event) {
+        if (event.target && event.target.closest && event.target.closest('#soundBtn')) return;
+        startMusic();
+        document.removeEventListener('pointerdown', firstUserGesture);
+      }
+      document.addEventListener('pointerdown', firstUserGesture, { passive: true });
+
+      function updateUI() {
+        scoreEl.textContent = score.toLocaleString('ru-RU');
+        recordEl.textContent = best.toLocaleString('ru-RU');
+        const level = Math.floor(score / 10) + 1;
+        const messages = [
+          'Ринат ждёт первый пакетик 😶',
+          'Ринат вошёл во вкус 😎',
+          'Ринат уже на своей волне 💨',
+          'Ринат требует добавки 🔥',
+          'Ринат — легенда перекуса ✨',
+          'Ринат перешёл на следующий уровень 🏆'
+        ];
+        levelEl.textContent = `УРОВЕНЬ ${level}`;
+        statusEl.textContent = messages[Math.min(level - 1, messages.length - 1)];
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 1500);
+      }
+
+      function haptic() {
+        try {
+          if (tg && tg.HapticFeedback && typeof tg.HapticFeedback.impactOccurred === 'function') {
+            tg.HapticFeedback.impactOccurred('medium');
+          }
+        } catch (error) { console.warn('HapticFeedback недоступен:', error); }
+      }
+
+      function burstParticles(x, y) {
+        const emojis = ['🔥', '💨', '✨', '⭐', '💚'];
+        for (let i = 0; i < 10; i++) {
+          const particle = document.createElement('span');
+          particle.className = 'particle';
+          particle.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+          particle.style.left = `${x + (Math.random() * 22 - 11)}px`;
+          particle.style.top = `${y + (Math.random() * 18 - 9)}px`;
+          particle.style.setProperty('--dx', `${Math.random() * 170 - 85}px`);
+          particle.style.setProperty('--dy', `${-35 - Math.random() * 115}px`);
+          particle.style.setProperty('--rot', `${Math.random() * 160 - 80}deg`);
+          document.body.appendChild(particle);
+          particle.addEventListener('animationend', () => particle.remove(), { once: true });
+        }
+      }
+
+      function reactToHit() {
+        portrait.classList.remove('hit');
+        // Перезапускает CSS-анимацию при быстрых нажатиях.
+        void portrait.offsetWidth;
+        portrait.classList.add('hit');
+        portrait.addEventListener('animationend', () => portrait.classList.remove('hit'), { once: true });
+
+        const rect = portrait.getBoundingClientRect();
+        burstParticles(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        score += 1;
+        if (score > best) {
+          best = score;
+          try { localStorage.setItem(STORAGE_KEY, String(best)); }
+          catch (error) { console.warn('Не удалось сохранить рекорд:', error); }
+        }
+        updateUI();
+        playEat();
+        haptic();
+        if (score > 0 && score % 10 === 0) showToast(`Новый уровень! Теперь уровень ${Math.floor(score / 10) + 1} 🎉`);
+      }
+
+      function feed() {
+        const from = feedBtn.getBoundingClientRect();
+        const to = portrait.getBoundingClientRect();
+        const startX = from.left + from.width / 2 - 24;
+        const startY = from.top + from.height / 2 - 18;
+        const endX = to.left + to.width / 2 - 24;
+        const endY = to.top + to.height / 2 - 18;
+        const packet = document.createElement('div');
+        packet.className = 'flying-packet';
+        packet.textContent = 'SNUS';
+        packet.style.left = `${startX}px`;
+        packet.style.top = `${startY}px`;
+        document.body.appendChild(packet);
+
+        const dx = endX - startX;
+        const dy = endY - startY;
+        const animation = packet.animate([
+          { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
+          { transform: `translate(${dx * .58}px, ${dy * .58 - 55}px) rotate(300deg) scale(1.08)`, opacity: 1, offset: .72 },
+          { transform: `translate(${dx}px, ${dy}px) rotate(540deg) scale(.18)`, opacity: .15 }
+        ], { duration: 570, easing: 'cubic-bezier(.2,.72,.24,1)', fill: 'forwards' });
+        animation.onfinish = () => {
+          packet.remove();
+          reactToHit();
+        };
+      }
+
+      soundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? '♫ ЗВУК: ВКЛ' : '♫ ЗВУК: ВЫКЛ';
+        soundBtn.setAttribute('aria-pressed', String(soundEnabled));
+        if (soundEnabled) startMusic();
+        else music.pause();
+      });
+      feedBtn.addEventListener('click', feed);
+
+      portrait.addEventListener('error', () => {
+        portrait.style.display = 'none';
+        $('imageFallback').style.display = 'flex';
+      }, { once: true });
+      portrait.addEventListener('load', () => { portrait.draggable = false; });
+
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
